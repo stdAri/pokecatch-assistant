@@ -848,6 +848,9 @@
     const foe = { id: enemy.id, level: enemy.level, shiny: false, rank: 0 };
     const allyStats = battleStats(mon);
     const enemyStats = battleStats(foe);
+    if (!allyStats || !enemyStats) {
+      return { clears: false, tempo: 0, turnsToWin: Infinity, turnsToLose: 0, outgoing: 0, incoming: 0 };
+    }
     const outgoing = bestDamageMove(mon, foe).damage;
     const incoming = bestDamageMove(foe, mon, { enemy: true }).damage;
     const turnsToWin = Math.ceil(enemyStats.hp / Math.max(1, outgoing));
@@ -1162,6 +1165,7 @@
       unit.confusionCycle = ((unit.confusionCycle || 0) + 1) % Math.max(1, Math.round(1 / (DATA.battle?.confusionSelfHitChance || 1 / 3)));
       if (unit.confusionCycle === 1) {
         const stats = battleStats(unit);
+        if (!stats) return { skip: true, selfDamage: 0 };
         const damage = Math.max(1, Math.floor((2 * unit.level / 5 + 2) * 40 * stats.atk / Math.max(1, stats.def) / 50 + 2));
         unit.hp = Math.max(0, unit.hp - damage);
         return { skip: true, selfDamage: damage };

@@ -1315,3 +1315,60 @@ test("local development uses vite-plugin-monkey", () => {
   assert.ok(viteConfig.includes("prefix: false"));
   assert.ok(viteConfig.includes('entry: "src/template.user.js"'));
 });
+
+test("duelEstimate and recommendTeam tolerate unknown species in save data without throwing on null stats", () => {
+  const helpers = sourceFunctions([
+    "species",
+    "chapter",
+    "undergroundRank",
+    "combinedStatMultiplier",
+    "combinedStatValue",
+    "baseStatTotal",
+    "typeEffect",
+    "learnedMoves",
+    "battleStats",
+    "effectiveAccuracy",
+    "deterministicDamage",
+    "bestDamageMove",
+    "evolutionAvailable",
+    "projectedSpeciesId",
+    "enemyProfiles",
+    "duelEstimate",
+    "battleProfile",
+    "teamIdentity",
+    "removeClearlyDominatedCandidates",
+    "roamingLevelPriorityScore",
+    "scoreCandidate",
+    "beforeBattleAction",
+  ], {
+    DATA: data,
+    language: () => "zh",
+    combinedStatNote: () => "普通",
+    DEFAULT_LEVEL_WEIGHT: 2.2,
+  });
+
+  const unknownMon = { uid: "unknown-1", id: 9999, level: 50, shiny: false, rank: 0 };
+  const knownMons = [1, 4, 7, 25, 130, 149, 150].map((id, idx) => ({
+    uid: `known-${idx}`,
+    id,
+    level: 50,
+    shiny: false,
+    rank: 0,
+  }));
+  const enemies = helpers.enemyProfiles([{ id: 338, level: 35 }], 35);
+
+  const duel = helpers.duelEstimate(unknownMon, enemies[0]);
+  assert.equal(duel.clears, false);
+  assert.equal(duel.outgoing, 0);
+
+  const filtered = helpers.removeClearlyDominatedCandidates(
+    { items: {} },
+    [unknownMon, ...knownMons],
+    enemies,
+    35,
+  );
+  assert.ok(Array.isArray(filtered) && filtered.length >= 6);
+
+  const confusedUnknown = { ...unknownMon, hp: 50, maxHp: 50, confused: 2, confusionCycle: 0 };
+  assert.doesNotThrow(() => helpers.beforeBattleAction(confusedUnknown));
+});
